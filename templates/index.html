@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Data Query Assistant</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f0f2f5; min-height: 100vh; }
+
+        .header {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            color: white;
+            padding: 25px 40px;
+        }
+        .header h1 { font-size: 26px; }
+        .header p { font-size: 13px; color: #aaa; margin-top: 5px; }
+
+        .container { max-width: 1000px; margin: 30px auto; padding: 0 20px; }
+
+        /* Schema Info */
+        .schema-box {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .schema-box h3 { font-size: 14px; color: #555; margin-bottom: 12px; }
+        .tables { display: flex; gap: 10px; flex-wrap: wrap; }
+        .table-tag {
+            background: #e8f4fd;
+            color: #1a6fa0;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .sample-questions { margin-top: 12px; }
+        .sample-questions p { font-size: 13px; color: #888; margin-bottom: 8px; }
+        .sample-btn {
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            margin: 3px;
+            color: #555;
+        }
+        .sample-btn:hover { background: #e9ecef; }
+
+        /* Query Input */
+        .query-box {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .query-box h3 { font-size: 15px; color: #333; margin-bottom: 15px; }
+        .input-row { display: flex; gap: 10px; }
+        .input-row input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .input-row input:focus { border-color: #4361ee; }
+        .ask-btn {
+            background: #4361ee;
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .ask-btn:hover { background: #3451d1; }
+        .ask-btn:disabled { background: #aaa; cursor: not-allowed; }
+
+        /* Loading */
+        .loading { display: none; text-align: center; padding: 20px; color: #888; }
+
+        /* SQL Generated */
+        .sql-box {
+            display: none;
+            background: #1e1e2e;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 25px;
+        }
+        .sql-box h3 { color: #aaa; font-size: 13px; margin-bottom: 10px; }
+        .sql-code { color: #a6e22e; font-family: monospace; font-size: 14px; line-height: 1.6; }
+
+        /* Results */
+        .results-box {
+            display: none;
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .results-header h3 { font-size: 15px; color: #333; }
+        .count-badge {
+            background: #d4edda;
+            color: #155724;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th {
+            background: #f8f9fa;
+            padding: 10px 14px;
+            text-align: left;
+            font-weight: 600;
+            color: #555;
+            border-bottom: 2px solid #eee;
+        }
+        td { padding: 10px 14px; border-bottom: 1px solid #f0f0f0; }
+        tr:hover { background: #fafafa; }
+
+        /* Error */
+        .error-box {
+            display: none;
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>🤖 AI Data Query Assistant</h1>
+    <p>Ask questions in plain English — AI converts them to SQL and fetches results instantly</p>
+</div>
+
+<div class="container">
+
+    <!-- Schema Info -->
+    <div class="schema-box">
+        <h3>📊 Available Tables</h3>
+        <div class="tables">
+            <span class="table-tag">employees</span>
+            <span class="table-tag">projects</span>
+            <span class="table-tag">sales</span>
+        </div>
+        <div class="sample-questions">
+            <p>💡 Try these sample questions:</p>
+            <button class="sample-btn" onclick="setQuestion(this)">Show all employees in Data Engineering</button>
+            <button class="sample-btn" onclick="setQuestion(this)">Who earns more than 70000?</button>
+            <button class="sample-btn" onclick="setQuestion(this)">Show all completed projects</button>
+            <button class="sample-btn" onclick="setQuestion(this)">What is the total revenue by product?</button>
+            <button class="sample-btn" onclick="setQuestion(this)">How many employees are in each department?</button>
+            <button class="sample-btn" onclick="setQuestion(this)">Show top 3 highest paid employees</button>
+            <button class="sample-btn" onclick="setQuestion(this)">Which projects are in progress?</button>
+            <button class="sample-btn" onclick="setQuestion(this)">Total sales quantity by region</button>
+        </div>
+    </div>
+
+    <!-- Query Input -->
+    <div class="query-box">
+        <h3>💬 Ask your question</h3>
+        <div class="input-row">
+            <input type="text" id="questionInput"
+                placeholder="e.g. Show me all employees in Chennai..."
+                onkeypress="if(event.key==='Enter') askQuestion()">
+            <button class="ask-btn" id="askBtn" onclick="askQuestion()">Ask AI</button>
+        </div>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading" id="loading">⏳ AI is generating SQL query...</div>
+
+    <!-- Error -->
+    <div class="error-box" id="errorBox"></div>
+
+    <!-- SQL Generated -->
+    <div class="sql-box" id="sqlBox">
+        <h3>⚡ GENERATED SQL QUERY</h3>
+        <div class="sql-code" id="sqlCode"></div>
+    </div>
+
+    <!-- Results -->
+    <div class="results-box" id="resultsBox">
+        <div class="results-header">
+            <h3>📋 Query Results</h3>
+            <span class="count-badge" id="countBadge"></span>
+        </div>
+        <table id="resultsTable">
+            <thead id="tableHead"></thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+
+</div>
+
+<script>
+    function setQuestion(btn) {
+        document.getElementById('questionInput').value = btn.textContent;
+    }
+
+    async function askQuestion() {
+        const question = document.getElementById('questionInput').value.trim();
+        if (!question) return;
+
+        // Show loading, hide others
+        document.getElementById('loading').style.display = 'block';
+        document.getElementById('sqlBox').style.display = 'none';
+        document.getElementById('resultsBox').style.display = 'none';
+        document.getElementById('errorBox').style.display = 'none';
+        document.getElementById('askBtn').disabled = true;
+
+        try {
+            const response = await fetch('/query', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ question })
+            });
+
+            const data = await response.json();
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('askBtn').disabled = false;
+
+            if (data.error) {
+                document.getElementById('errorBox').textContent = '❌ Error: ' + data.error;
+                document.getElementById('errorBox').style.display = 'block';
+                return;
+            }
+
+            // Show SQL
+            document.getElementById('sqlCode').textContent = data.sql;
+            document.getElementById('sqlBox').style.display = 'block';
+
+            // Show Results
+            document.getElementById('countBadge').textContent = data.count + ' records found';
+
+            // Build table header
+            const thead = document.getElementById('tableHead');
+            thead.innerHTML = '<tr>' + data.columns.map(c => `<th>${c}</th>`).join('') + '</tr>';
+
+            // Build table body
+            const tbody = document.getElementById('tableBody');
+            if (data.results.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="' + data.columns.length + '" style="text-align:center;color:#888;padding:20px;">No results found</td></tr>';
+            } else {
+                tbody.innerHTML = data.results.map(row =>
+                    '<tr>' + data.columns.map(c => `<td>${row[c] ?? '—'}</td>`).join('') + '</tr>'
+                ).join('');
+            }
+
+            document.getElementById('resultsBox').style.display = 'block';
+
+        } catch (err) {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('askBtn').disabled = false;
+            document.getElementById('errorBox').textContent = '❌ Something went wrong. Please try again.';
+            document.getElementById('errorBox').style.display = 'block';
+        }
+    }
+</script>
+
+</body>
+</html>
